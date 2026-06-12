@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS SPACE — Beyond The Final Frontier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <style>
+    /* ─── CSS Custom Properties ─── */
+    :root {
+      --black:       #000008;
+      --deep-navy:   #020918;
+      --navy:        #050d24;
+      --blue-dark:   #0a1628;
+      --blue:        #0d2060;
+      --blue-mid:    #1a3a8a;
+      --purple-dark: #0f0820;
+      --purple:      #2d0f6b;
+      --purple-mid:  #5a2d9c;
+      --gold:        #f5c518;
+      --gold-light:  #ffd700;
+      --gold-pale:   #fff3b0;
+      --cyan:        #00e5ff;
+      --cyan-dim:    #00b8d4;
+      --white:       #ffffff;
+      --white-80:    rgba(255,255,255,0.8);
+      --white-40:    rgba(255,255,255,0.4);
+      --white-10:    rgba(255,255,255,0.1);
+      --white-05:    rgba(255,255,255,0.05);
+      --glass-bg:    rgba(10,22,60,0.45);
+      --glass-border:rgba(255,255,255,0.12);
+      --gold-glow:   0 0 20px rgba(245,197,24,0.6), 0 0 60px rgba(245,197,24,0.25);
+      --cyan-glow:   0 0 20px rgba(0,229,255,0.6), 0 0 60px rgba(0,229,255,0.2);
+      --font-head:   'Orbitron', monospace;
+      --font-body:   'Inter', sans-serif;
+      --section-pad: clamp(80px, 10vw, 140px);
+      --radius:      16px;
+    }
+
+    /* ─── Reset & Base ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      background: var(--black);
+      color: var(--white);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+      cursor: none;
+    }
+    ::selection { background: var(--gold); color: var(--black); }
+
+    /* ─── Custom Cursor ─── */
+    #cursor-dot {
+      position: fixed; width: 8px; height: 8px;
+      background: var(--gold); border-radius: 50%;
+      pointer-events: none; z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease;
+    }
+    #cursor-ring {
+      position: fixed; width: 40px; height: 40px;
+      border: 1.5px solid rgba(245,197,24,0.55);
+      border-radius: 50%; pointer-events: none; z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.18s ease, width 0.2s, height 0.2s, border-color 0.2s;
+    }
+    body:has(a:hover) #cursor-ring,
+    body:has(button:hover) #cursor-ring { width: 60px; height: 60px; border-color: var(--gold); }
+
+    /* ─── Loading Screen ─── */
+    #loader {
+      position: fixed; inset: 0; z-index: 10000;
+      background: var(--black);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 32px;
+    }
+    #loader-logo {
+      font-family: var(--font-head);
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 900;
+      letter-spacing: 0.3em;
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 50%, var(--gold-pale) 100%);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    #loader-bar-wrap {
+      width: min(320px, 80vw); height: 3px;
+      background: var(--white-10); border-radius: 99px; overflow: hidden;
+    }
+    #loader-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--cyan));
+      border-radius: 99px;
+      box-shadow: var(--gold-glow);
+      transition: width 0.08s linear;
+    }
+    #loader-pct {
+      font-family: var(--font-head); font-size: 0.75rem;
+      letter-spacing: 0.25em; color: var(--white-40);
+    }
+
+    /* ─── Navigation ─── */
+    #nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      padding: 24px 5vw;
+      display: flex; align-items: center; justify-content: space-between;
+      transition: background 0.4s ease, padding 0.4s ease, backdrop-filter 0.4s;
+    }
+    #nav.scrolled {
+      background: rgba(2,9,24,0.85);
+      backdrop-filter: blur(24px) saturate(1.5);
+      -webkit-backdrop-filter: blur(24px) saturate(1.5);
+      padding: 16px 5vw;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .nav-logo {
+      font-family: var(--font-head); font-weight: 900; font-size: 1.15rem;
+      letter-spacing: 0.2em; cursor: pointer; text-decoration: none;
+      background: linear-gradient(90deg, var(--gold), var(--gold-light));
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nav-links { display: flex; gap: 40px; list-style: none; }
+    .nav-links a {
+      font-family: var(--font-head); font-size: 0.7rem; font-weight: 500;
+      letter-spacing: 0.2em; color: var(--white-80); text-decoration: none;
+      position: relative; transition: color 0.3s;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: -4px; left: 0; right: 0;
+      height: 1px; background: var(--gold); transform: scaleX(0);
+      transition: transform 0.3s ease; transform-origin: right;
+    }
+    .nav-links a:hover { color: var(--gold); }
+    .nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+    .nav-cta {
+      font-family: var(--font-head); font-size: 0.65rem; font-weight: 700;
+      letter-spacing: 0.2em; color: var(--black);
+      background: linear-gradient(90deg, var(--gold), var(--gold-light));
+      border: none; padding: 10px 22px; border-radius: 4px;
+      cursor: pointer; transition: box-shadow 0.3s, transform 0.2s;
+    }
+    .nav-cta:hover { box-shadow: var(--gold-glow); transform: translateY(-1px); }
+    .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; }
+    .hamburger span { display: block; width: 24px; height: 2px; background: var(--white); border-radius: 2px; transition: all 0.3s; }
+
+    /* ─── Hero Section ─── */
+    #hero {
+      position: relative; width: 100%; height: 100vh; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #hero-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+    }
+    #hero-content {
+      position: relative; z-index: 10; text-align: center;
+      padding: 0 20px; pointer-events: none;
+    }
+    .hero-eyebrow {
+      font-family: var(--font-head); font-size: 0.65rem; letter-spacing: 0.45em;
+      color: var(--gold); margin-bottom: 24px;
+      display: flex; align-items: center; justify-content: center; gap: 16px;
+      opacity: 0;
+    }
+    .hero-eyebrow::before, .hero-eyebrow::after {
+      content: ''; flex: 1; max-width: 80px; height: 1px; background: var(--gold);
+    }
+    .hero-title {
+      font-family: var(--font-head); font-weight: 900;
+      font-size: clamp(3rem, 10vw, 9rem);
+      line-height: 0.9; letter-spacing: 0.05em;
+      background: linear-gradient(135deg, #ffffff 0%, #e8d5a3 35%, var(--gold) 60%, #fff 100%);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 40px rgba(245,197,24,0.35));
+      opacity: 0; transform: translateY(40px);
+    }
+    .hero-tagline {
+      font-family: var(--font-head); font-size: clamp(0.85rem, 2.5vw, 1.4rem);
+      font-weight: 400; letter-spacing: 0.35em; color: var(--white-80);
+      margin-top: 20px; opacity: 0; transform: translateY(30px);
+    }
+    .hero-tagline span { color: var(--cyan); }
+    .hero-divider {
+      width: 1px; height: 60px; background: linear-gradient(to bottom, transparent, var(--gold), transparent);
+      margin: 36px auto; opacity: 0;
+    }
+    .hero-desc {
+      font-size: clamp(0.85rem, 1.5vw, 1rem); color: var(--white-40);
+      max-width: 480px; margin: 0 auto 40px; line-height: 1.8;
+      letter-spacing: 0.04em; opacity: 0;
+    }
+    .hero-buttons { display: flex; gap: 20px; justify-content: center; opacity: 0; pointer-events: all; }
+    .btn-primary {
+      font-family: var(--font-head); font-size: 0.7rem; font-weight: 700;
+      letter-spacing: 0.22em; color: var(--black);
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+      border: none; padding: 16px 36px; border-radius: 4px;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .btn-primary::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, #fff 0%, var(--gold-light) 100%);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .btn-primary:hover { transform: translateY(-3px); box-shadow: var(--gold-glow); }
+    .btn-primary:hover::before { opacity: 0.2; }
+    .btn-secondary {
+      font-family: var(--font-head); font-size: 0.7rem; font-weight: 500;
+      letter-spacing: 0.22em; color: var(--white);
+      background: transparent;
+      border: 1px solid var(--white-40); padding: 16px 36px; border-radius: 4px;
+      cursor: pointer; transition: border-color 0.3s, color 0.3s, box-shadow 0.3s;
+    }
+    .btn-secondary:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: var(--cyan-glow); }
+    .hero-scroll-hint {
+      position: absolute; bottom: 40px; left: 50%;
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      opacity: 0; animation: bounce 2s ease-in-out infinite;
+    }
+    .hero-scroll-hint span {
+      font-family: var(--font-head); font-size: 0.55rem; letter-spacing: 0.3em; color: var(--white-40);
+    }
+    .scroll-mouse {
+      width: 22px; height: 36px; border: 1.5px solid var(--white-40);
+      border-radius: 11px; position: relative;
+    }
+    .scroll-mouse::after {
+      content: ''; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+      width: 3px; height: 8px; background: var(--gold); border-radius: 2px;
+      animation: scrollWheel 1.8s ease-in-out infinite;
+    }
+    @keyframes scrollWheel { 0%,100%{top:6px;opacity:1} 80%{top:18px;opacity:0} }
+    @keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(-8px)} }
+
+    /* ─── Section Shared Styles ─── */
+    section { position: relative; }
+    .section-inner { max-width: 1280px; margin: 0 auto; padding: 0 5vw; }
+    .section-label {
+      font-family: var(--font-head); font-size: 0.6rem; letter-spacing: 0.5em;
+      color: var(--gold); margin-bottom: 16px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .section-label::before {
+      content: ''; width: 30px; height: 1px; background: var(--gold);
+    }
+    .section-title {
+      font-family: var(--font-head); font-weight: 800;
+      font-size: clamp(2rem, 5vw, 4rem); line-height: 1.05;
+      margin-bottom: 24px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #fff 0%, var(--gold-pale) 40%, var(--gold) 100%);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .section-subtitle {
+      color: var(--white-40); font-size: clamp(0.9rem, 1.5vw, 1.05rem);
+      line-height: 1.8; max-width: 560px; letter-spacing: 0.02em;
+    }
+
+    /* ─── Missions Section ─── */
+    #missions {
+      padding: var(--section-pad) 0;
+      background: linear-gradient(180deg, var(--black) 0%, var(--deep-navy) 50%, var(--black) 100%);
+    }
+    .missions-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 28px; margin-top: 64px;
+    }
+    .mission-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 40px 32px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      position: relative; overflow: hidden;
+      transition: transform 0.4s ease, border-color 0.4s, box-shadow 0.4s;
+      opacity: 0; transform: translateY(50px);
+    }
+    .mission-card::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at top left, rgba(245,197,24,0.07) 0%, transparent 60%);
+      transition: opacity 0.4s;
+    }
+    .mission-card:hover {
+      transform: translateY(-8px);
+      border-color: rgba(245,197,24,0.4);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(245,197,24,0.1);
+    }
+    .mission-card:hover::before { opacity: 2; }
+    .mission-num {
+      font-family: var(--font-head); font-size: 0.6rem; letter-spacing: 0.3em;
+      color: var(--gold); margin-bottom: 28px;
+    }
+    .mission-icon {
+      width: 60px; height: 60px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--blue-mid), var(--purple-mid));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem; margin-bottom: 28px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .mission-title {
+      font-family: var(--font-head); font-size: 1.1rem; font-weight: 700;
+      letter-spacing: 0.08em; margin-bottom: 14px; color: var(--white);
+    }
+    .mission-desc {
+      font-size: 0.88rem; color: var(--white-40); line-height: 1.75;
+      margin-bottom: 28px;
+    }
+    .mission-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag {
+      font-family: var(--font-head); font-size: 0.55rem; letter-spacing: 0.2em;
+      padding: 5px 12px; border-radius: 99px;
+      border: 1px solid var(--glass-border); color: var(--white-40);
+    }
+    .tag.active {
+      border-color: rgba(245,197,24,0.4);
+      color: var(--gold); background: rgba(245,197,24,0.07);
+    }
+    .mission-progress {
+      margin-top: 28px; padding-top: 28px;
+      border-top: 1px solid var(--glass-border);
+    }
+    .mission-progress-label {
+      display: flex; justify-content: space-between;
+      font-family: var(--font-head); font-size: 0.55rem;
+      letter-spacing: 0.2em; color: var(--white-40); margin-bottom: 10px;
+    }
+    .progress-bar {
+      height: 3px; background: var(--white-05); border-radius: 99px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 99px;
+      background: linear-gradient(90deg, var(--gold), var(--cyan));
+      transform: scaleX(0); transform-origin: left;
+    }
+
+    /* ─── Fleet Section ─── */
+    #fleet {
+      padding: var(--section-pad) 0;
+      background: linear-gradient(180deg, var(--black) 0%, var(--purple-dark) 50%, var(--black) 100%);
+    }
+    .fleet-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 28px; margin-top: 64px;
+    }
+    .fleet-card {
+      background: var(--glass-bg); border: 1px solid var(--glass-border);
+      border-radius: var(--radius); overflow: hidden;
+      transition: transform 0.4s, box-shadow 0.4s;
+      opacity: 0; transform: translateY(40px);
+    }
+    .fleet-card:hover { transform: translateY(-6px); box-shadow: 0 24px 60px rgba(0,0,0,0.5); }
+    .fleet-visual {
+      height: 220px; position: relative; overflow: hidden;
+      background: radial-gradient(ellipse at center, var(--blue) 0%, var(--purple-dark) 70%);
+    }
+    .ship-canvas { width: 100%; height: 100%; display: block; }
+    .fleet-badge {
+      position: absolute; top: 16px; right: 16px;
+      font-family: var(--font-head); font-size: 0.5rem; letter-spacing: 0.2em;
+      padding: 5px 10px; border-radius: 99px;
+      background: rgba(245,197,24,0.15); border: 1px solid rgba(245,197,24,0.4);
+      color: var(--gold);
+    }
+    .fleet-info { padding: 28px; }
+    .fleet-name {
+      font-family: var(--font-head); font-size: 1rem; font-weight: 700;
+      letter-spacing: 0.1em; margin-bottom: 8px;
+    }
+    .fleet-class {
+      font-size: 0.75rem; color: var(--white-40); letter-spacing: 0.1em; margin-bottom: 20px;
+    }
+    .fleet-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .spec-item { }
+    .spec-label {
+      font-family: var(--font-head); font-size: 0.5rem; letter-spacing: 0.2em;
+      color: var(--white-40); margin-bottom: 4px;
+    }
+    .spec-value {
+      font-family: var(--font-head); font-size: 0.8rem; font-weight: 700;
+      color: var(--cyan);
+    }
+
+    /* ─── Stats Section ─── */
+    #stats {
+      padding: var(--section-pad) 0;
+      background: linear-gradient(180deg, var(--black) 0%, var(--blue-dark) 100%);
+      position: relative; overflow: hidden;
+    }
+    #stats::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 50%, rgba(245,197,24,0.04) 0%, transparent 70%);
+    }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 4px; margin-top: 64px;
+    }
+    .stat-card {
+      padding: 48px 32px; text-align: center; position: relative;
+      border: 1px solid var(--glass-border); background: var(--white-05);
+      backdrop-filter: blur(10px);
+      opacity: 0; transform: translateY(30px);
+    }
+    .stat-card:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+    .stat-card:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+    .stat-number {
+      font-family: var(--font-head); font-weight: 900;
+      font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1;
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+    .stat-suffix {
+      font-family: var(--font-head); font-size: clamp(1.5rem, 3vw, 2rem);
+      color: var(--cyan);
+    }
+    .stat-label {
+      font-family: var(--font-head); font-size: 0.6rem; letter-spacing: 0.3em;
+      color: var(--white-40); text-transform: uppercase;
+    }
+    .stat-icon {
+      font-size: 1.5rem; margin-bottom: 16px; opacity: 0.6;
+    }
+
+    /* ─── About Section ─── */
+    #about {
+      padding: var(--section-pad) 0;
+      background: linear-gradient(180deg, var(--blue-dark) 0%, var(--black) 100%);
+    }
+    .about-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 80px; align-items: center; margin-top: 64px;
+    }
+    .about-text { }
+    .about-text p {
+      color: var(--white-40); font-size: 0.95rem; line-height: 1.9;
+      margin-bottom: 20px;
+    }
+    .about-text p strong { color: var(--white-80); font-weight: 500; }
+    .about-features { margin-top: 36px; display: flex; flex-direction: column; gap: 20px; }
+    .about-feat {
+      display: flex; gap: 16px; align-items: flex-start;
+    }
+    .feat-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--gold);
+      flex-shrink: 0; margin-top: 6px;
+      box-shadow: 0 0 10px var(--gold);
+    }
+    .feat-text { font-size: 0.88rem; color: var(--white-80); line-height: 1.6; }
+    .feat-text strong { color: var(--gold); font-weight: 600; }
+    .about-visual { display: flex; align-items: center; justify-content: center; }
+    #orbital-svg {
+      width: 100%; max-width: 460px; aspect-ratio: 1;
+    }
+
+    /* ─── Contact Section ─── */
+    #contact {
+      padding: var(--section-pad) 0;
+      background: linear-gradient(180deg, var(--black) 0%, var(--purple-dark) 60%, var(--black) 100%);
+    }
+    .contact-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 80px; align-items: start; margin-top: 64px;
+    }
+    .contact-info { }
+    .contact-info p { color: var(--white-40); font-size: 0.9rem; line-height: 1.85; margin-bottom: 36px; }
+    .contact-details { display: flex; flex-direction: column; gap: 20px; }
+    .contact-detail {
+      display: flex; gap: 16px; align-items: center;
+    }
+    .detail-icon {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: var(--glass-bg); border: 1px solid var(--glass-border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; flex-shrink: 0;
+    }
+    .detail-text { font-size: 0.85rem; color: var(--white-80); }
+    .detail-text span { display: block; font-size: 0.7rem; color: var(--white-40); font-family: var(--font-head); letter-spacing: 0.15em; margin-bottom: 3px; }
+    .contact-form { }
+    .form-row { margin-bottom: 20px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .form-label {
+      display: block; font-family: var(--font-head); font-size: 0.55rem;
+      letter-spacing: 0.25em; color: var(--white-40); margin-bottom: 10px;
+    }
+    .form-input, .form-textarea, .form-select {
+      width: 100%; background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px; padding: 14px 18px;
+      font-family: var(--font-body); font-size: 0.88rem;
+      color: var(--white); outline: none;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      appearance: none;
+    }
+    .form-input::placeholder, .form-textarea::placeholder { color: var(--white-40); }
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+      border-color: rgba(245,197,24,0.5);
+      box-shadow: 0 0 0 3px rgba(245,197,24,0.08);
+    }
+    .form-textarea { resize: vertical; min-height: 120px; }
+    .form-select option { background: var(--blue-dark); }
+    .btn-launch {
+      width: 100%; font-family: var(--font-head); font-size: 0.75rem;
+      font-weight: 700; letter-spacing: 0.3em; color: var(--black);
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+      border: none; padding: 18px; border-radius: 8px;
+      cursor: pointer; margin-top: 8px;
+      transition: box-shadow 0.3s, transform 0.2s;
+      position: relative; overflow: hidden;
+    }
+    .btn-launch::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, transparent 0%, rgba(255,255,255,0.25) 50%, transparent 100%);
+      transform: translateX(-100%); transition: transform 0.5s ease;
+    }
+    .btn-launch:hover { box-shadow: var(--gold-glow); transform: translateY(-2px); }
+    .btn-launch:hover::after { transform: translateX(100%); }
+
+    /* ─── Footer ─── */
+    #footer {
+      padding: 64px 5vw 36px;
+      border-top: 1px solid var(--glass-border);
+      background: var(--black);
+    }
+    .footer-inner {
+      max-width: 1280px; margin: 0 auto;
+    }
+    .footer-top {
+      display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 60px; margin-bottom: 60px;
+    }
+    .footer-brand { }
+    .footer-logo {
+      font-family: var(--font-head); font-weight: 900; font-size: 1.2rem;
+      letter-spacing: 0.2em; margin-bottom: 16px;
+      background: linear-gradient(90deg, var(--gold), var(--gold-light));
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .footer-tagline { font-size: 0.83rem; color: var(--white-40); line-height: 1.7; max-width: 280px; }
+    .footer-social { display: flex; gap: 12px; margin-top: 24px; }
+    .social-btn {
+      width: 38px; height: 38px; border-radius: 8px;
+      border: 1px solid var(--glass-border); background: var(--white-05);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; text-decoration: none; color: var(--white-40);
+      transition: border-color 0.3s, color 0.3s, background 0.3s;
+    }
+    .social-btn:hover { border-color: var(--gold); color: var(--gold); background: rgba(245,197,24,0.08); }
+    .footer-col-title {
+      font-family: var(--font-head); font-size: 0.6rem; letter-spacing: 0.3em;
+      color: var(--white-80); margin-bottom: 20px;
+    }
+    .footer-links { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+    .footer-links a {
+      font-size: 0.83rem; color: var(--white-40); text-decoration: none;
+      transition: color 0.3s;
+    }
+    .footer-links a:hover { color: var(--gold); }
+    .footer-bottom {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 32px; border-top: 1px solid var(--glass-border);
+    }
+    .footer-copy { font-size: 0.75rem; color: var(--white-40); letter-spacing: 0.05em; }
+    .footer-legal { display: flex; gap: 24px; }
+    .footer-legal a { font-size: 0.72rem; color: var(--white-40); text-decoration: none; transition: color 0.3s; }
+    .footer-legal a:hover { color: var(--white-80); }
+
+    /* ─── Parallax Divider ─── */
+    .parallax-divider {
+      height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      opacity: 0.3; margin: 0;
+    }
+
+    /* ─── Scroll Reveal Base State ─── */
+    .reveal { opacity: 0; transform: translateY(40px); }
+
+    /* ─── Mobile Nav Menu ─── */
+    #mobile-menu {
+      display: none; position: fixed; inset: 0; z-index: 999;
+      background: rgba(2,9,24,0.97); backdrop-filter: blur(24px);
+      flex-direction: column; align-items: center; justify-content: center; gap: 32px;
+    }
+    #mobile-menu.open { display: flex; }
+    #mobile-menu a {
+      font-family: var(--font-head); font-size: 1.2rem; letter-spacing: 0.25em;
+      color: var(--white); text-decoration: none; transition: color 0.3s;
+    }
+    #mobile-menu a:hover { color: var(--gold); }
+    #menu-close {
+      position: absolute; top: 24px; right: 5vw;
+      font-size: 1.5rem; color: var(--white-40); cursor: pointer; background: none; border: none;
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 1024px) {
+      .missions-grid, .fleet-grid { grid-template-columns: 1fr 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .stat-card:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+      .stat-card:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+      .about-grid, .contact-grid { grid-template-columns: 1fr; }
+      .footer-top { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 768px) {
+      .missions-grid, .fleet-grid, .stats-grid { grid-template-columns: 1fr; }
+      .stat-card { border-radius: 0; }
+      .stat-card:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+      .stat-card:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+      .nav-links, .nav-cta { display: none; }
+      .hamburger { display: flex; }
+      .hero-buttons { flex-direction: column; align-items: center; }
+      .footer-top { grid-template-columns: 1fr; gap: 36px; }
+      .footer-bottom { flex-direction: column; gap: 16px; text-align: center; }
+      .form-row-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<!-- Loading Screen -->
+<div id="loader">
+  <div id="loader-logo">NEXUS SPACE</div>
+  <div id="loader-bar-wrap">
+    <div id="loader-bar"></div>
+  </div>
+  <div id="loader-pct">INITIALIZING — <span id="loader-pct-num">0</span>%</div>
+</div>
+
+<!-- Mobile Nav Menu -->
+<div id="mobile-menu">
+  <button id="menu-close">✕</button>
+  <a href="#missions" onclick="closeMobileMenu()">MISSIONS</a>
+  <a href="#fleet" onclick="closeMobileMenu()">FLEET</a>
+  <a href="#about" onclick="closeMobileMenu()">ABOUT</a>
+  <a href="#contact" onclick="closeMobileMenu()">CONTACT</a>
+</div>
+
+<!-- Navigation -->
+<nav id="nav">
+  <a class="nav-logo" href="#">NEXUS SPACE</a>
+  <ul class="nav-links">
+    <li><a href="#missions">Missions</a></li>
+    <li><a href="#fleet">Fleet</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <button class="nav-cta" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">LAUNCH MISSION</button>
+  <div class="hamburger" onclick="document.getElementById('mobile-menu').classList.add('open')">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- Hero Section -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div id="hero-content">
+    <div class="hero-eyebrow">ESTABLISHED 2041 — HUMANITY'S VANGUARD</div>
+    <h1 class="hero-title">NEXUS<br>SPACE</h1>
+    <p class="hero-tagline">Beyond The <span>Final Frontier</span></p>
+    <div class="hero-divider"></div>
+    <p class="hero-desc">We are the architects of tomorrow's cosmos. Pioneering deep space exploration, colonisation, and the expansion of human consciousness across the universe.</p>
+    <div class="hero-buttons">
+      <button class="btn-primary" onclick="document.getElementById('missions').scrollIntoView({behavior:'smooth'})">EXPLORE MISSIONS</button>
+      <button class="btn-secondary" onclick="document.getElementById('fleet').scrollIntoView({behavior:'smooth'})">VIEW FLEET</button>
+    </div>
+  </div>
+  <div class="hero-scroll-hint">
+    <div class="scroll-mouse"></div>
+    <span>SCROLL TO EXPLORE</span>
+  </div>
+</section>
+
+<div class="parallax-divider"></div>
+
+<!-- Missions Section -->
+<section id="missions">
+  <div class="section-inner">
+    <div class="section-label">ACTIVE OPERATIONS</div>
+    <h2 class="section-title gradient-text">Current Missions</h2>
+    <p class="section-subtitle">Three landmark operations pushing the boundaries of what humanity can achieve beyond our pale blue dot.</p>
+
+    <div class="missions-grid">
+      <!-- Mission 1 -->
+      <div class="mission-card">
+        <div class="mission-num">MISSION // 001</div>
+        <div class="mission-icon">🔴</div>
+        <h3 class="mission-title">Mars Colony Alpha</h3>
+        <p class="mission-desc">Establishing humanity's first permanent settlement on the Martian surface at Hellas Planitia. Phase III construction underway with 847 colonists deployed.</p>
+        <div class="mission-tags">
+          <span class="tag active">ACTIVE</span>
+          <span class="tag">COLONISATION</span>
+          <span class="tag">PHASE III</span>
+        </div>
+        <div class="mission-progress">
+          <div class="mission-progress-label"><span>CONSTRUCTION PROGRESS</span><span>73%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="--target:0.73"></div></div>
+        </div>
+      </div>
+
+      <!-- Mission 2 -->
+      <div class="mission-card">
+        <div class="mission-num">MISSION // 002</div>
+        <div class="mission-icon">🔭</div>
+        <h3 class="mission-title">Deep Space Observatory</h3>
+        <p class="mission-desc">Operating at L2 Lagrange point, our DSO captures unprecedented imagery of galaxies 13+ billion light years away, rewriting cosmological history.</p>
+        <div class="mission-tags">
+          <span class="tag active">OPERATIONAL</span>
+          <span class="tag">RESEARCH</span>
+          <span class="tag">L2 ORBIT</span>
+        </div>
+        <div class="mission-progress">
+          <div class="mission-progress-label"><span>DATA COLLECTION</span><span>91%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="--target:0.91"></div></div>
+        </div>
+      </div>
+
+      <!-- Mission 3 -->
+      <div class="mission-card">
+        <div class="mission-num">MISSION // 003</div>
+        <div class="mission-icon">🌙</div>
+        <h3 class="mission-title">Lunar Gateway</h3>
+        <p class="mission-desc">The Lunar Gateway serves as humanity's permanent transit hub in cislunar space, enabling continuous operations between Earth, Moon, and beyond.</p>
+        <div class="mission-tags">
+          <span class="tag active">OPERATIONAL</span>
+          <span class="tag">INFRASTRUCTURE</span>
+          <span class="tag">CISLUNAR</span>
+        </div>
+        <div class="mission-progress">
+          <div class="mission-progress-label"><span>OPERATIONAL CAPACITY</span><span>88%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="--target:0.88"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="parallax-divider"></div>
+
+<!-- Fleet Section -->
+<section id="fleet">
+  <div class="section-inner">
+    <div class="section-label">SPACECRAFT FLEET</div>
+    <h2 class="section-title gradient-text">Our Fleet</h2>
+    <p class="section-subtitle">Engineering excellence incarnate. Each vessel designed for extreme environments, maximum range, and crew safety.</p>
+
+    <div class="fleet-grid">
+      <!-- Ship 1 -->
+      <div class="fleet-card">
+        <div class="fleet-visual">
+          <canvas class="ship-canvas" id="ship-canvas-1"></canvas>
+          <span class="fleet-badge">CLASS I</span>
+        </div>
+        <div class="fleet-info">
+          <h3 class="fleet-name">NXS PROMETHEUS</h3>
+          <div class="fleet-class">Interplanetary Heavy Cruiser</div>
+          <div class="fleet-specs">
+            <div class="spec-item"><div class="spec-label">MAX VELOCITY</div><div class="spec-value">0.12c</div></div>
+            <div class="spec-item"><div class="spec-label">CREW CAPACITY</div><div class="spec-value">340</div></div>
+            <div class="spec-item"><div class="spec-label">RANGE</div><div class="spec-value">8.4 AU</div></div>
+            <div class="spec-item"><div class="spec-label">PROPULSION</div><div class="spec-value">ION FUSION</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ship 2 -->
+      <div class="fleet-card">
+        <div class="fleet-visual">
+          <canvas class="ship-canvas" id="ship-canvas-2"></canvas>
+          <span class="fleet-badge">CLASS II</span>
+        </div>
+        <div class="fleet-info">
+          <h3 class="fleet-name">NXS ARTEMIS</h3>
+          <div class="fleet-class">Deep Space Scout Vessel</div>
+          <div class="fleet-specs">
+            <div class="spec-item"><div class="spec-label">MAX VELOCITY</div><div class="spec-value">0.23c</div></div>
+            <div class="spec-item"><div class="spec-label">CREW CAPACITY</div><div class="spec-value">24</div></div>
+            <div class="spec-item"><div class="spec-label">RANGE</div><div class="spec-value">∞ AU</div></div>
+            <div class="spec-item"><div class="spec-label">PROPULSION</div><div class="spec-value">PHOTON SAIL</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ship 3 -->
+      <div class="fleet-card">
+        <div class="fleet-visual">
+          <canvas class="ship-canvas" id="ship-canvas-3"></canvas>
+          <span class="fleet-badge">CLASS III</span>
+        </div>
+        <div class="fleet-info">
+          <h3 class="fleet-name">NXS HELIOS</h3>
+          <div class="fleet-class">Solar Research Platform</div>
+          <div class="fleet-specs">
+            <div class="spec-item"><div class="spec-label">MAX VELOCITY</div><div class="spec-value">0.05c</div></div>
+            <div class="spec-item"><div class="spec-label">CREW CAPACITY</div><div class="spec-value">120</div></div>
+            <div class="spec-item"><div class="spec-label">RANGE</div><div class="spec-value">2.1 AU</div></div>
+            <div class="spec-item"><div class="spec-label">PROPULSION</div><div class="spec-value">PLASMA JET</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="parallax-divider"></div>
+
+<!-- Stats Section -->
+<section id="stats">
+  <div class="section-inner">
+    <div class="section-label" style="justify-content:center;margin-bottom:12px;">BY THE NUMBERS</div>
+    <h2 class="section-title gradient-text" style="text-align:center;">Mission Statistics</h2>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">🚀</div>
+        <div class="stat-number"><span class="count" data-target="247" data-suffix="">0</span></div>
+        <div class="stat-label">Missions Completed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">👨‍🚀</div>
+        <div class="stat-number"><span class="count" data-target="1840" data-suffix="">0</span></div>
+        <div class="stat-label">Crew Members</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✨</div>
+        <div class="stat-number"><span class="count" data-target="4.2" data-suffix="" data-decimal="1">0</span><span class="stat-suffix"> LY</span></div>
+        <div class="stat-label">Light Years Explored</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-number"><span class="count" data-target="99.7" data-suffix="" data-decimal="1">0</span><span class="stat-suffix">%</span></div>
+        <div class="stat-label">Mission Success Rate</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="parallax-divider"></div>
+
+<!-- About Section -->
+<section id="about">
+  <div class="section-inner">
+    <div class="about-grid">
+      <div class="about-text">
+        <div class="section-label">OUR STORY</div>
+        <h2 class="section-title gradient-text">Forged From<br>Stardust</h2>
+        <p>Founded in <strong>2041</strong> by a consortium of the world's most visionary scientists, engineers, and explorers, Nexus Space was born from a singular belief: humanity's future lies among the stars.</p>
+        <p>In less than two decades, we've accomplished what once seemed impossible — permanent Martian habitation, deep space observation networks, and the largest cislunar infrastructure in history.</p>
+        <div class="about-features">
+          <div class="about-feat"><div class="feat-dot"></div><div class="feat-text"><strong>Pioneer Spirit</strong> — We venture where no human has gone, driven by insatiable curiosity and iron resolve.</div></div>
+          <div class="about-feat"><div class="feat-dot"></div><div class="feat-text"><strong>Zero-Failure Mandate</strong> — Every mission is engineered with triple redundancy and obsessive attention to crew safety.</div></div>
+          <div class="about-feat"><div class="feat-dot"></div><div class="feat-text"><strong>Open Universe</strong> — All scientific discoveries are shared with humanity, accelerating collective knowledge.</div></div>
+        </div>
+      </div>
+      <div class="about-visual">
+        <svg id="orbital-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background glow -->
+          <defs>
+            <radialGradient id="centerGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#1a3a8a" stop-opacity="0.8"/>
+              <stop offset="100%" stop-color="transparent"/>
+            </radialGradient>
+            <radialGradient id="planetGrad" cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#4a90d9"/>
+              <stop offset="40%" stop-color="#1a3a8a"/>
+              <stop offset="100%" stop-color="#050d24"/>
+            </radialGradient>
+            <filter id="glow"><feGaussianBlur stdDeviation="3" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <filter id="softglow"><feGaussianBlur stdDeviation="6" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+
+          <!-- Outer glow background -->
+          <circle cx="200" cy="200" r="180" fill="url(#centerGlow)"/>
+
+          <!-- Orbit rings -->
+          <ellipse cx="200" cy="200" rx="80" ry="80" fill="none" stroke="rgba(245,197,24,0.15)" stroke-width="1" stroke-dasharray="4 4" class="orbit-ring"/>
+          <ellipse cx="200" cy="200" rx="130" ry="130" fill="none" stroke="rgba(0,229,255,0.12)" stroke-width="1" stroke-dasharray="6 6" class="orbit-ring"/>
+          <ellipse cx="200" cy="200" rx="175" ry="175" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="3 8" class="orbit-ring"/>
+
+          <!-- Central planet -->
+          <circle cx="200" cy="200" r="40" fill="url(#planetGrad)" filter="url(#softglow)"/>
+          <!-- Planet highlights -->
+          <ellipse cx="188" cy="188" rx="10" ry="6" fill="rgba(255,255,255,0.15)" transform="rotate(-30,188,188)"/>
+          <!-- Planet rings -->
+          <ellipse cx="200" cy="200" rx="56" ry="14" fill="none" stroke="rgba(245,197,24,0.35)" stroke-width="2" filter="url(#glow)"/>
+
+          <!-- Orbit 1 satellite (gold) -->
+          <circle id="sat1" cx="280" cy="200" r="8" fill="#f5c518" filter="url(#glow)"/>
+          <circle cx="280" cy="200" r="12" fill="rgba(245,197,24,0.15)"/>
+
+          <!-- Orbit 2 satellite (cyan) -->
+          <circle id="sat2" cx="200" cy="70" r="6" fill="#00e5ff" filter="url(#glow)"/>
+          <circle cx="200" cy="70" r="10" fill="rgba(0,229,255,0.1)"/>
+
+          <!-- Orbit 3 satellite (white) -->
+          <circle id="sat3" cx="25" cy="200" r="5" fill="rgba(255,255,255,0.7)" filter="url(#glow)"/>
+
+          <!-- Stars scattered -->
+          <circle cx="50" cy="50" r="1.5" fill="rgba(255,255,255,0.6)"/>
+          <circle cx="350" cy="80" r="1" fill="rgba(255,255,255,0.4)"/>
+          <circle cx="370" cy="300" r="1.5" fill="rgba(255,255,255,0.5)"/>
+          <circle cx="30" cy="330" r="1" fill="rgba(255,255,255,0.3)"/>
+          <circle cx="300" cy="360" r="1.5" fill="rgba(255,255,255,0.5)"/>
+          <circle cx="100" cy="350" r="1" fill="rgba(255,255,255,0.4)"/>
+          <circle cx="360" cy="150" r="1" fill="rgba(255,255,255,0.4)"/>
+
+          <!-- NEXUS label -->
+          <text x="200" y="205" text-anchor="middle" font-family="Orbitron,monospace" font-size="9" font-weight="700" fill="rgba(255,255,255,0.5)" letter-spacing="3">NEXUS</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="parallax-divider"></div>
+
+<!-- Contact Section -->
+<section id="contact">
+  <div class="section-inner">
+    <div class="contact-grid">
+      <div class="contact-info">
+        <div class="section-label">MISSION CONTROL</div>
+        <h2 class="section-title gradient-text">Launch Your<br>Mission</h2>
+        <p>Ready to push the boundaries of the known universe? Our mission architects are standing by to design your next great leap into the cosmos. Every extraordinary journey begins with a single message.</p>
+        <div class="contact-details">
+          <div class="contact-detail">
+            <div class="detail-icon">📡</div>
+            <div class="detail-text"><span>DEEP SPACE COMMS</span>mission.control@nexusspace.agency</div>
+          </div>
+          <div class="contact-detail">
+            <div class="detail-icon">🌍</div>
+            <div class="detail-text"><span>HEADQUARTERS</span>Nexus Campus, Kennedy Space Center, Florida</div>
+          </div>
+          <div class="contact-detail">
+            <div class="detail-icon">⏱️</div>
+            <div class="detail-text"><span>RESPONSE TIME</span>Mission architects respond within 24 Earth hours</div>
+          </div>
+        </div>
+      </div>
+      <div class="contact-form">
+        <div class="form-row-2">
+          <div>
+            <label class="form-label">FIRST NAME</label>
+            <input type="text" class="form-input" placeholder="John" />
+          </div>
+          <div>
+            <label class="form-label">LAST NAME</label>
+            <input type="text" class="form-input" placeholder="Armstrong" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">EMAIL ADDRESS</label>
+          <input type="email" class="form-input" placeholder="john@example.com" />
+        </div>
+        <div class="form-row">
+          <label class="form-label">ORGANISATION</label>
+          <input type="text" class="form-input" placeholder="Space Agency / Corporation" />
+        </div>
+        <div class="form-row">
+          <label class="form-label">MISSION TYPE</label>
+          <select class="form-select">
+            <option value="">Select mission category...</option>
+            <option>Deep Space Exploration</option>
+            <option>Planetary Colonisation</option>
+            <option>Scientific Research</option>
+            <option>Commercial Payload</option>
+            <option>Crew Transport</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">MISSION BRIEF</label>
+          <textarea class="form-textarea" placeholder="Describe your mission objectives, timeline, and any special requirements..."></textarea>
+        </div>
+        <button class="btn-launch">🚀 LAUNCH YOUR MISSION</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer id="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="footer-logo">NEXUS SPACE</div>
+        <div class="footer-tagline">Humanity's vanguard in deep space exploration. Pushing beyond the final frontier since 2041.</div>
+        <div class="footer-social">
+          <a class="social-btn" href="#" title="X/Twitter">𝕏</a>
+          <a class="social-btn" href="#" title="LinkedIn">in</a>
+          <a class="social-btn" href="#" title="YouTube">▶</a>
+          <a class="social-btn" href="#" title="Instagram">◉</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title">EXPLORE</div>
+        <ul class="footer-links">
+          <li><a href="#missions">Active Missions</a></li>
+          <li><a href="#fleet">Our Fleet</a></li>
+          <li><a href="#about">About Nexus</a></li>
+          <li><a href="#">Mission Archive</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title">AGENCY</div>
+        <ul class="footer-links">
+          <li><a href="#">Leadership</a></li>
+          <li><a href="#">Careers</a></li>
+          <li><a href="#">Press Room</a></li>
+          <li><a href="#">Partners</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title">LEGAL</div>
+        <ul class="footer-links">
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Space Treaty</a></li>
+          <li><a href="#">Security</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2041–2026 Nexus Space Agency. All rights reserved across known space.</div>
+      <div class="footer-legal">
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+        <a href="#">Cookies</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   NEXUS SPACE — Main JavaScript
+   Three.js 3D Scene + GSAP Animations + Interactivity
+══════════════════════════════════════════════════════════ */
+
+// ─── Cursor ───────────────────────────────────────────────
+const dot = document.getElementById('cursor-dot');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function animateCursor() {
+  dot.style.left = mx + 'px'; dot.style.top = my + 'px';
+  rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+  requestAnimationFrame(animateCursor);
+})();
+
+// ─── Loading Screen ────────────────────────────────────────
+(function runLoader() {
+  const bar = document.getElementById('loader-bar');
+  const pct = document.getElementById('loader-pct-num');
+  const loader = document.getElementById('loader');
+  let p = 0;
+  const steps = [
+    { to: 30, delay: 80 }, { to: 55, delay: 50 },
+    { to: 75, delay: 40 }, { to: 90, delay: 60 },
+    { to: 100, delay: 30 }
+  ];
+  function runStep(i) {
+    if (i >= steps.length) {
+      setTimeout(() => {
+        gsap.to(loader, { opacity: 0, duration: 0.8, ease: 'power2.inOut', onComplete: () => { loader.style.display = 'none'; initHeroAnimations(); } });
+      }, 200);
+      return;
+    }
+    const step = steps[i];
+    const interval = setInterval(() => {
+      if (p >= step.to) { clearInterval(interval); runStep(i + 1); return; }
+      p++;
+      bar.style.width = p + '%';
+      pct.textContent = p;
+    }, step.delay);
+  }
+  runStep(0);
+})();
+
+// ─── Navigation scroll effect ─────────────────────────────
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 60);
+});
+
+// Mobile menu close
+function closeMobileMenu() { document.getElementById('mobile-menu').classList.remove('open'); }
+document.getElementById('menu-close').onclick = closeMobileMenu;
+
+// ─── Three.js Hero Scene ──────────────────────────────────
+const canvas = document.getElementById('hero-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x000008, 0.00015);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 3000);
+camera.position.set(0, 0, 120);
+
+// ── Lighting ────────────────────────────────────────
+const ambientLight = new THREE.AmbientLight(0x111133, 0.8);
+scene.add(ambientLight);
+const sunLight = new THREE.DirectionalLight(0xfff5e0, 3.5);
+sunLight.position.set(-200, 100, 150);
+scene.add(sunLight);
+const rimLight = new THREE.DirectionalLight(0x0033ff, 0.6);
+rimLight.position.set(200, -80, -100);
+scene.add(rimLight);
+const goldPoint = new THREE.PointLight(0xf5c518, 1.5, 600);
+goldPoint.position.set(100, 80, 60);
+scene.add(goldPoint);
+
+// ── Stars Particle System (10,000+) ─────────────────
+function createStars(count, radius, color, size) {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const phi = Math.acos(2 * Math.random() - 1);
+    const theta = Math.random() * Math.PI * 2;
+    const r = radius * (0.4 + Math.random() * 0.6);
+    pos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+    pos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+    pos[i*3+2] = r * Math.cos(phi);
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ color, size, sizeAttenuation: true, transparent: true, opacity: 0.85 });
+  return new THREE.Points(geo, mat);
+}
+const starField1 = createStars(7000, 1200, 0xffffff, 0.55);
+const starField2 = createStars(3000, 800, 0xaad4ff, 0.4);
+const starField3 = createStars(2000, 600, 0xffd700, 0.3);
+scene.add(starField1, starField2, starField3);
+
+// ── Planet (Earth-like) ──────────────────────────────
+const planetGeo = new THREE.SphereGeometry(28, 64, 64);
+const planetMat = new THREE.MeshPhongMaterial({
+  color: 0x1a4a9c,
+  emissive: 0x050d24,
+  emissiveIntensity: 0.3,
+  shininess: 80,
+  specular: new THREE.Color(0x4499ff),
+});
+// Add procedural texture look with vertex colors
+const vColors = [];
+const posArr = planetGeo.attributes.position.array;
+for (let i = 0; i < posArr.length; i += 3) {
+  const y = posArr[i+1] / 28;
+  const lon = Math.atan2(posArr[i+2], posArr[i]);
+  const noise = Math.sin(lon * 8 + y * 6) * 0.5 + 0.5;
+  if (Math.abs(y) > 0.7) { vColors.push(1,1,1); } // poles
+  else if (noise > 0.65) { vColors.push(0.1,0.55,0.2); } // land
+  else { vColors.push(0.08,0.25,0.7); } // ocean
+}
+planetGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(vColors), 3));
+planetMat.vertexColors = true;
+const planet = new THREE.Mesh(planetGeo, planetMat);
+planet.position.set(50, -10, -40);
+scene.add(planet);
+
+// Planet atmosphere glow
+const atmGeo = new THREE.SphereGeometry(30.5, 64, 64);
+const atmMat = new THREE.MeshPhongMaterial({
+  color: 0x4499ff, transparent: true, opacity: 0.12,
+  side: THREE.FrontSide, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+const atmosphere = new THREE.Mesh(atmGeo, atmMat);
+atmosphere.position.copy(planet.position);
+scene.add(atmosphere);
+
+// Planet rings
+const ringGeo = new THREE.RingGeometry(33, 50, 128);
+const ringMat = new THREE.MeshBasicMaterial({
+  color: 0xf5c518, side: THREE.DoubleSide,
+  transparent: true, opacity: 0.15,
+  blending: THREE.AdditiveBlending,
+});
+const rings = new THREE.Mesh(ringGeo, ringMat);
+rings.position.copy(planet.position);
+rings.rotation.x = Math.PI * 0.4;
+scene.add(rings);
+
+// ── Spacecraft (geometric) ───────────────────────────
+const shipGroup = new THREE.Group();
+
+// Main body — elongated octahedron
+const bodyGeo = new THREE.ConeGeometry(3, 16, 6);
+const bodyMat = new THREE.MeshPhongMaterial({
+  color: 0x8899bb, emissive: 0x112244, shininess: 120,
+  specular: new THREE.Color(0xaabbdd),
+});
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+body.rotation.z = Math.PI / 2;
+shipGroup.add(body);
+
+// Wings
+const wingGeo = new THREE.BoxGeometry(6, 0.4, 12);
+const wingMat = new THREE.MeshPhongMaterial({ color: 0x667799, emissive: 0x112244, shininess: 80 });
+const wingL = new THREE.Mesh(wingGeo, wingMat);
+wingL.position.set(-1, 0, 2); wingL.rotation.y = 0.3;
+const wingR = wingL.clone();
+wingR.position.set(1, 0, 2); wingR.rotation.y = -0.3;
+wingR.scale.x = -1;
+shipGroup.add(wingL, wingR);
+
+// Engine glow
+const engineGeo = new THREE.SphereGeometry(1.4, 16, 16);
+const engineMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, blending: THREE.AdditiveBlending });
+const engine = new THREE.Mesh(engineGeo, engineMat);
+engine.position.set(-9, 0, 0);
+shipGroup.add(engine);
+
+// Engine trail particles
+const trailGeo = new THREE.BufferGeometry();
+const trailCount = 200;
+const trailPos = new Float32Array(trailCount * 3);
+for (let i = 0; i < trailCount; i++) {
+  trailPos[i*3]   = -9 - Math.random() * 20;
+  trailPos[i*3+1] = (Math.random() - 0.5) * 3;
+  trailPos[i*3+2] = (Math.random() - 0.5) * 3;
+}
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+const trailMat = new THREE.PointsMaterial({
+  color: 0x00e5ff, size: 0.35, transparent: true, opacity: 0.6,
+  blending: THREE.AdditiveBlending, sizeAttenuation: true,
+});
+const trail = new THREE.Points(trailGeo, trailMat);
+shipGroup.add(trail);
+
+shipGroup.position.set(-30, 15, 20);
+shipGroup.rotation.z = -0.15;
+scene.add(shipGroup);
+
+// ── Asteroid Belt ────────────────────────────────────
+const asteroids = new THREE.Group();
+const asteroidCount = 180;
+for (let i = 0; i < asteroidCount; i++) {
+  const size = 0.3 + Math.random() * 1.2;
+  const geo = new THREE.DodecahedronGeometry(size, 0);
+  const mat = new THREE.MeshPhongMaterial({
+    color: new THREE.Color(0.3 + Math.random()*0.2, 0.28 + Math.random()*0.15, 0.22 + Math.random()*0.1),
+    shininess: 10,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  const angle = (i / asteroidCount) * Math.PI * 2 + Math.random() * 0.4;
+  const r = 75 + Math.random() * 30;
+  mesh.position.set(Math.cos(angle) * r, (Math.random() - 0.5) * 12, Math.sin(angle) * r - 20);
+  mesh.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI);
+  mesh.userData.rotSpeed = (Math.random() - 0.5) * 0.02;
+  mesh.userData.orbitSpeed = 0.001 + Math.random() * 0.003;
+  mesh.userData.angle = angle;
+  mesh.userData.r = r;
+  asteroids.add(mesh);
+}
+scene.add(asteroids);
+
+// ── Nebula Particle Cloud ────────────────────────────
+function createNebulaCloud(color, pos, count, spread) {
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    positions[i*3]   = pos.x + (Math.random()-0.5)*spread;
+    positions[i*3+1] = pos.y + (Math.random()-0.5)*spread*0.5;
+    positions[i*3+2] = pos.z + (Math.random()-0.5)*spread;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color, size: 1.8, transparent: true, opacity: 0.18,
+    blending: THREE.AdditiveBlending, sizeAttenuation: true,
+  });
+  return new THREE.Points(geo, mat);
+}
+scene.add(createNebulaCloud(0x6622cc, {x:-80,y:40,z:-150}, 1200, 120));
+scene.add(createNebulaCloud(0x0044ff, {x:120,y:-20,z:-200}, 1000, 100));
+scene.add(createNebulaCloud(0xcc4400, {x:30,y:60,z:-180}, 800, 90));
+scene.add(createNebulaCloud(0x004466, {x:-60,y:-50,z:-120}, 600, 80));
+
+// ── Mouse parallax ───────────────────────────────────
+let mouseX = 0, mouseY = 0;
+let targetCameraX = 0, targetCameraY = 0;
+document.addEventListener('mousemove', e => {
+  mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+  mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+});
+
+// ── Resize ───────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ── Animation Loop ───────────────────────────────────
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.008;
+
+  // Camera mouse parallax
+  targetCameraX += (mouseX * 8 - targetCameraX) * 0.03;
+  targetCameraY += (-mouseY * 4 - targetCameraY) * 0.03;
+  camera.position.x = targetCameraX;
+  camera.position.y = targetCameraY;
+  camera.lookAt(0, 0, 0);
+
+  // Planet rotation
+  planet.rotation.y += 0.0015;
+  atmosphere.rotation.y += 0.0012;
+  rings.rotation.z += 0.0008;
+
+  // Star field slow rotation
+  starField1.rotation.y += 0.00008;
+  starField2.rotation.y -= 0.00005;
+  starField3.rotation.y += 0.00006;
+
+  // Spacecraft flight path (figure-8 like Lissajous)
+  shipGroup.position.x = -30 + Math.sin(t * 0.3) * 20;
+  shipGroup.position.y = 15 + Math.sin(t * 0.5) * 10;
+  shipGroup.position.z = 20 + Math.cos(t * 0.25) * 15;
+  shipGroup.rotation.y = Math.sin(t * 0.3) * 0.3;
+  shipGroup.rotation.z = -0.15 + Math.cos(t * 0.5) * 0.1;
+
+  // Engine pulse
+  engine.scale.setScalar(0.9 + Math.sin(t * 4) * 0.1);
+  engineMat.opacity = 0.7 + Math.sin(t * 5) * 0.3;
+
+  // Trail animation
+  const trailArr = trail.geometry.attributes.position.array;
+  for (let i = 0; i < trailCount; i++) {
+    trailArr[i*3] -= 0.15;
+    if (trailArr[i*3] < -30) {
+      trailArr[i*3]   = -9;
+      trailArr[i*3+1] = (Math.random()-0.5)*3;
+      trailArr[i*3+2] = (Math.random()-0.5)*3;
+    }
+  }
+  trail.geometry.attributes.position.needsUpdate = true;
+
+  // Asteroid orbit
+  asteroids.children.forEach(a => {
+    a.userData.angle += a.userData.orbitSpeed;
+    a.position.x = Math.cos(a.userData.angle) * a.userData.r;
+    a.position.z = Math.sin(a.userData.angle) * a.userData.r - 20;
+    a.rotation.x += a.userData.rotSpeed;
+    a.rotation.y += a.userData.rotSpeed * 0.7;
+  });
+
+  // Gold point light pulse
+  goldPoint.intensity = 1.3 + Math.sin(t * 2) * 0.3;
+
+  renderer.render(scene, camera);
+}
+animate();
+
+// ─── Mini Three.js Ship Canvases (Fleet Section) ──────────
+function createShipScene(canvasId, colors) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true });
+  r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  r.setSize(c.parentElement.clientWidth, c.parentElement.clientHeight);
+  r.setClearColor(0x000000, 0);
+
+  const s = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(45, c.parentElement.clientWidth / c.parentElement.clientHeight, 0.1, 100);
+  cam.position.set(0, 3, 9);
+  cam.lookAt(0, 0, 0);
+
+  s.add(new THREE.AmbientLight(0x334466, 1.2));
+  const dl = new THREE.DirectionalLight(0xfff5cc, 3); dl.position.set(5, 8, 5); s.add(dl);
+  const pl = new THREE.PointLight(colors.engine, 2, 20); pl.position.set(-4, 0, 0); s.add(pl);
+
+  const grp = new THREE.Group();
+
+  // Body
+  const bGeo = new THREE.ConeGeometry(1, 5, 6);
+  const bMat = new THREE.MeshPhongMaterial({ color: colors.body, emissive: 0x111122, shininess: 100 });
+  const b = new THREE.Mesh(bGeo, bMat); b.rotation.z = Math.PI/2; grp.add(b);
+
+  // Wings
+  const wGeo = new THREE.BoxGeometry(2.5, 0.15, 3.5);
+  const wMat = new THREE.MeshPhongMaterial({ color: colors.wing, shininess: 60 });
+  const wL = new THREE.Mesh(wGeo, wMat); wL.position.set(-0.4, 0, 0.8); wL.rotation.y = 0.25;
+  const wR = wL.clone(); wR.position.set(0.4, 0, 0.8); wR.rotation.y = -0.25;
+  grp.add(wL, wR);
+
+  // Engine
+  const eGeo = new THREE.SphereGeometry(0.45, 16, 16);
+  const eMat = new THREE.MeshBasicMaterial({ color: colors.engine, blending: THREE.AdditiveBlending });
+  const e = new THREE.Mesh(eGeo, eMat); e.position.set(-2.8, 0, 0); grp.add(e);
+
+  s.add(grp);
+
+  // Stars
+  const stGeo = new THREE.BufferGeometry();
+  const stPos = new Float32Array(800*3);
+  for(let i=0;i<800;i++){
+    stPos[i*3]=(Math.random()-0.5)*60; stPos[i*3+1]=(Math.random()-0.5)*60; stPos[i*3+2]=(Math.random()-0.5)*60;
+  }
+  stGeo.setAttribute('position', new THREE.BufferAttribute(stPos, 3));
+  s.add(new THREE.Points(stGeo, new THREE.PointsMaterial({color:0xffffff,size:0.08,transparent:true,opacity:0.7})));
+
+  let lt = 0;
+  function loop() {
+    requestAnimationFrame(loop); lt += 0.01;
+    grp.rotation.y += 0.008;
+    grp.position.y = Math.sin(lt)*0.2;
+    e.scale.setScalar(0.9 + Math.sin(lt*4)*0.15);
+    r.render(s, cam);
+  }
+  loop();
+}
+
+// ─── GSAP Animations ──────────────────────────────────────
+function initHeroAnimations() {
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Hero entrance
+  const heroTl = gsap.timeline({ delay: 0.2 });
+  heroTl
+    .to('.hero-eyebrow', { opacity:1, duration:0.8, ease:'power2.out' })
+    .to('.hero-title', { opacity:1, y:0, duration:1.0, ease:'expo.out' }, '-=0.3')
+    .to('.hero-tagline', { opacity:1, y:0, duration:0.8, ease:'power2.out' }, '-=0.5')
+    .to('.hero-divider', { opacity:1, duration:0.6 }, '-=0.3')
+    .to('.hero-desc', { opacity:1, duration:0.7, ease:'power2.out' }, '-=0.2')
+    .to('.hero-buttons', { opacity:1, duration:0.7, ease:'power2.out' }, '-=0.3')
+    .to('.hero-scroll-hint', { opacity:1, duration:0.6 }, '-=0.2');
+
+  // Init fleet mini scenes after hero animation
+  setTimeout(() => {
+    createShipScene('ship-canvas-1', { body: 0x6688aa, wing: 0x445577, engine: 0x00e5ff });
+    createShipScene('ship-canvas-2', { body: 0xaa8844, wing: 0x7a5a22, engine: 0xf5c518 });
+    createShipScene('ship-canvas-3', { body: 0x8855aa, wing: 0x5a2a88, engine: 0xff44aa });
+  }, 800);
+
+  // Missions section
+  ScrollTrigger.batch('.mission-card', {
+    onEnter: elements => {
+      gsap.to(elements, { opacity:1, y:0, duration:0.8, stagger:0.18, ease:'power3.out' });
+      elements.forEach(el => {
+        const fill = el.querySelector('.progress-fill');
+        const target = parseFloat(fill.style.getPropertyValue('--target'));
+        gsap.to(fill, { scaleX: target, duration:1.4, ease:'power2.out', delay:0.5 });
+      });
+    },
+    start: 'top 82%',
+  });
+
+  // Fleet section
+  ScrollTrigger.batch('.fleet-card', {
+    onEnter: elements => gsap.to(elements, { opacity:1, y:0, duration:0.8, stagger:0.18, ease:'power3.out' }),
+    start: 'top 85%',
+  });
+
+  // Stats section
+  ScrollTrigger.batch('.stat-card', {
+    onEnter: elements => {
+      gsap.to(elements, { opacity:1, y:0, duration:0.7, stagger:0.12, ease:'power3.out' });
+      // Counter animation
+      document.querySelectorAll('.count').forEach(el => {
+        const target = parseFloat(el.dataset.target);
+        const dec = parseInt(el.dataset.decimal || 0);
+        const obj = { val: 0 };
+        gsap.to(obj, {
+          val: target, duration: 2.5, ease: 'power2.out',
+          delay: 0.5,
+          onUpdate: () => { el.textContent = dec > 0 ? obj.val.toFixed(dec) : Math.floor(obj.val).toLocaleString(); }
+        });
+      });
+    },
+    start: 'top 85%',
+    once: true,
+  });
+
+  // About section reveal
+  gsap.from('.about-text', { opacity:0, x:-50, duration:1, ease:'power3.out', scrollTrigger: { trigger:'#about', start:'top 75%' } });
+  gsap.from('.about-visual', { opacity:0, x:50, duration:1, ease:'power3.out', scrollTrigger: { trigger:'#about', start:'top 75%' } });
+
+  // Orbital SVG animation
+  ScrollTrigger.create({
+    trigger: '#about',
+    start: 'top 80%',
+    onEnter: () => animateOrbital(),
+  });
+
+  // Contact section
+  gsap.from('.contact-info', { opacity:0, x:-40, duration:0.9, ease:'power3.out', scrollTrigger: { trigger:'#contact', start:'top 75%' } });
+  gsap.from('.contact-form', { opacity:0, x:40, duration:0.9, ease:'power3.out', scrollTrigger: { trigger:'#contact', start:'top 75%' } });
+
+  // Section labels & titles
+  gsap.utils.toArray('.section-label, .section-subtitle').forEach(el => {
+    gsap.from(el, { opacity:0, y:20, duration:0.7, ease:'power2.out', scrollTrigger: { trigger:el, start:'top 88%' } });
+  });
+
+  // Parallax on hero text
+  gsap.to('#hero-content', {
+    yPercent: 35,
+    ease: 'none',
+    scrollTrigger: { trigger:'#hero', start:'top top', end:'bottom top', scrub:1.5 },
+  });
+}
+
+// ─── Orbital SVG Animation ────────────────────────────────
+function animateOrbital() {
+  const sat1 = document.getElementById('sat1');
+  const sat2 = document.getElementById('sat2');
+  const sat3 = document.getElementById('sat3');
+
+  let angle1 = 0, angle2 = Math.PI/2, angle3 = Math.PI;
+  function orbitalLoop() {
+    angle1 += 0.018; angle2 += 0.011; angle3 += 0.007;
+    // Orbit 1 (r=80)
+    sat1.setAttribute('cx', 200 + Math.cos(angle1)*80);
+    sat1.setAttribute('cy', 200 + Math.sin(angle1)*80);
+    // Orbit 2 (r=130)
+    sat2.setAttribute('cx', 200 + Math.cos(angle2)*130);
+    sat2.setAttribute('cy', 200 + Math.sin(angle2)*130);
+    // Orbit 3 (r=175)
+    sat3.setAttribute('cx', 200 + Math.cos(angle3)*175);
+    sat3.setAttribute('cy', 200 + Math.sin(angle3)*175);
+    requestAnimationFrame(orbitalLoop);
+  }
+  orbitalLoop();
+
+  // Pulse orbit rings
+  const rings = document.querySelectorAll('.orbit-ring');
+  rings.forEach((ring, i) => {
+    gsap.fromTo(ring, { opacity:0 }, { opacity:1, duration:1, delay: i*0.3, ease:'power2.out' });
+  });
+}
+
+// ─── Smooth hover micro-interactions ─────────────────────
+document.querySelectorAll('.mission-card, .fleet-card, .stat-card').forEach(card => {
+  card.addEventListener('mouseenter', function() {
+    gsap.to(this, { scale: 1.015, duration: 0.3, ease: 'power2.out' });
+  });
+  card.addEventListener('mouseleave', function() {
+    gsap.to(this, { scale: 1, duration: 0.3, ease: 'power2.inOut' });
+  });
+});
+
+// ─── Nav link hover ripple ────────────────────────────────
+document.querySelectorAll('.nav-links a').forEach(link => {
+  link.addEventListener('mouseenter', () => {
+    gsap.fromTo(link, { letterSpacing:'0.2em' }, { letterSpacing:'0.28em', duration:0.25, ease:'power2.out' });
+  });
+  link.addEventListener('mouseleave', () => {
+    gsap.to(link, { letterSpacing:'0.2em', duration:0.25, ease:'power2.in' });
+  });
+});
+
+// ─── Form interaction ─────────────────────────────────────
+document.querySelectorAll('.form-input, .form-textarea, .form-select').forEach(input => {
+  input.addEventListener('focus', function() {
+    gsap.to(this.parentElement, { y: -2, duration: 0.2 });
+  });
+  input.addEventListener('blur', function() {
+    gsap.to(this.parentElement, { y: 0, duration: 0.2 });
+  });
+});
+
+// ─── Launch button click ──────────────────────────────────
+document.querySelector('.btn-launch').addEventListener('click', function(e) {
+  gsap.fromTo(this, { scale:1 }, { scale:0.96, duration:0.1, yoyo:true, repeat:1 });
+  // Ripple
+  const ripple = document.createElement('div');
+  const rect = this.getBoundingClientRect();
+  ripple.style.cssText = `
+    position:absolute; border-radius:50%; background:rgba(255,255,255,0.4);
+    width:0; height:0; left:${e.clientX-rect.left}px; top:${e.clientY-rect.top}px;
+    transform:translate(-50%,-50%); pointer-events:none;
+  `;
+  this.appendChild(ripple);
+  gsap.to(ripple, { width:'300px', height:'300px', opacity:0, duration:0.6, ease:'power2.out', onComplete:()=>ripple.remove() });
+});
+
+// ─── Page visibility stars shimmer ───────────────────────
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) gsap.to([starField1, starField2, starField3], { opacity: 1, duration: 1 });
+});
+</script>
+</body>
+</html>
